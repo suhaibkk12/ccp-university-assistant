@@ -1,0 +1,9 @@
+torch
+transformers>=4.56
+peft>=0.17
+accelerate
+sentence-transformers
+faiss-cpu
+rank-bm25
+gradio>=5
+matplotlib

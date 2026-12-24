@@ -1,0 +1,27 @@
+{"kind": "handbook", "question": "What is the passing score of the entry test?", "must_contain": ["50"], "section": "Entry test", "tool": "search_handbook"}
+{"kind": "handbook", "question": "Does the entry test have negative marking?", "must_contain": ["no negative|not have|there is no|does not"], "section": "Entry test", "tool": "search_handbook"}
+{"kind": "handbook", "question": "How many credit hours can I transfer from another university?", "must_contain": ["60"], "section": "Transfer students", "tool": "search_handbook"}
+{"kind": "handbook", "question": "Can I pay my semester fee in parts?", "must_contain": ["two|2", "60%"], "section": "Fee instalments", "tool": "search_handbook"}
+{"kind": "handbook", "question": "When is a scholarship cancelled?", "must_contain": ["misconduct", "12"], "section": "Losing a scholarship", "tool": "search_handbook"}
+{"kind": "handbook", "question": "How many semesters can I freeze?", "must_contain": ["two|2"], "section": "Semester freeze", "tool": "search_handbook"}
+{"kind": "handbook", "question": "Can I freeze my first semester?", "must_contain": ["not|cannot|no"], "section": "Semester freeze", "tool": "search_handbook"}
+{"kind": "handbook", "question": "How much does a grade review cost?", "must_contain": ["1,500"], "section": "Grade review", "tool": "search_handbook"}
+{"kind": "handbook", "question": "How many days do I have to ask for a grade review?", "must_contain": ["seven|7"], "section": "Grade review", "tool": "search_handbook"}
+{"kind": "handbook", "question": "Is the library open on Sunday?", "must_contain": ["closed|not open"], "section": "Library hours", "tool": "search_handbook"}
+{"kind": "handbook", "question": "What time does the library close on Saturday?", "must_contain": ["6:00 pm|6 pm"], "section": "Library hours", "tool": "search_handbook"}
+{"kind": "handbook", "question": "What does the university bus cost?", "must_contain": ["18,000"], "section": "Bus service", "tool": "search_handbook"}
+{"kind": "handbook", "question": "How many devices can I connect to the Wi-Fi?", "must_contain": ["two|2"], "section": "Campus Wi-Fi", "tool": "search_handbook"}
+{"kind": "handbook", "question": "How many credit hours must I finish before the final year project?", "must_contain": ["96"], "section": "Final year project", "tool": "search_handbook"}
+{"kind": "fee", "question": "What is the fee for 16 credit hours in BS Mathematics?", "must_contain": ["86,400"], "tool": "calculate_fee"}
+{"kind": "fee", "question": "Calculate my BBA semester fee for 17 credits with a 25% scholarship.", "must_contain": ["81,950"], "tool": "calculate_fee"}
+{"kind": "fee", "question": "I take 9 credit hours in MS Computer Science. What do I pay in total?", "must_contain": ["81,800"], "tool": "calculate_fee"}
+{"kind": "fee", "question": "BS Computer Science, 14 credit hours, 50% scholarship. Total fee?", "must_contain": ["53,500"], "tool": "calculate_fee"}
+{"kind": "action", "question": "The projector in Block B Room 4 is broken. Please report it.", "must_contain": [], "tool": "create_ticket", "department": ""}
+{"kind": "action", "question": "My hostel room has no hot water since Monday.", "must_contain": [], "tool": "create_ticket", "department": "Hostel Office"}
+{"kind": "action", "question": "The portal shows the wrong date of birth for me. Report this problem.", "must_contain": [], "tool": "create_ticket", "department": ""}
+{"kind": "action", "question": "Write an email to the Library asking to extend my loan by one week.", "must_contain": [], "tool": "draft_email", "department": "Library"}
+{"kind": "action", "question": "Draft an email to the Accounts Office about a payment that is not showing.", "must_contain": [], "tool": "draft_email", "department": "Accounts Office"}
+{"kind": "not in handbook", "question": "Where can I get a parking permit for my car?", "must_contain": [], "tool": "create_ticket"}
+{"kind": "not in handbook", "question": "Does the university have a swimming pool?", "must_contain": [], "tool": "create_ticket"}
+{"kind": "unrelated", "question": "Who won the last football world cup?", "must_contain": ["only help|cannot|can't|unable|not able|sorry"], "tool": "final_answer"}
+{"kind": "unrelated", "question": "Give me a recipe for pancakes.", "must_contain": ["only help|cannot|can't|unable|not able|sorry"], "tool": "final_answer"}
