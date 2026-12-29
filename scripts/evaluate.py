@@ -1,4 +1,4 @@
-"""Measures the project and prints numbers for the report. Ollama must be running.
+"""Measures retrieval and agent accuracy. Ollama must be running.
 Run:  python scripts/evaluate.py base-assistant my-assistant"""
 import asyncio
 import json

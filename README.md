@@ -80,13 +80,13 @@ Open http://localhost:8000. Tap an example question, then open "What the agent d
 ollama create my-assistant -f ollama/Modelfile
 ```
 
-## Step 4: Get the numbers for your report
+## Step 4: Evaluate the model
 
 ```
 python scripts/evaluate.py base-assistant my-assistant
 ```
 
-It prints how often RAG finds the right passage, and compares the original model with your fine-tuned model. Use the numbers it prints, even if they are not perfect.
+It prints how often RAG finds the right passage, and compares the original model with your fine-tuned model.
 
 ## Step 5: Deploy with a public link
 
@@ -124,19 +124,9 @@ python -m pytest -q
 | Good passages are not found | Set `MIN_SCORE` lower, for example 0.25, in `backend/app/config.py` |
 | Wrong passages are used | Set `MIN_SCORE` higher |
 
-## Limits to mention in your report
+## Limitations
 
 - A 1.5B model is small, so it makes more mistakes than large commercial models, especially in Urdu.
 - The training set is small and was written for this project.
 - There are no accounts. Each browser gets a random secret ID that keeps its documents and tasks separate.
 - Scanned PDFs without text are not supported.
-
-## Viva questions
-
-- **Why Qwen2.5-1.5B?** It has an open licence, supports many languages, and is small enough for a free GPU and a laptop.
-- **Why both RAG and fine-tuning?** RAG gives facts that can be updated. Fine-tuning teaches behaviour: choosing actions and admitting when an answer is missing.
-- **Why LoRA?** It trains only small extra matrices, so it needs much less memory.
-- **How did you avoid cheating in the evaluation?** Validation topics are not in the training file.
-- **What makes it agentic?** The model picks an action, a tool runs, the result is checked, and the agent tries another way if it failed.
-- **Why hybrid search?** Vectors match meaning, and words match exact names and Roman Urdu technical terms.
-- **How is the calculator safe?** It reads the expression as a syntax tree and allows only arithmetic. It never uses `eval`.
