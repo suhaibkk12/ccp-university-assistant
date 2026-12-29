@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Chat Assistant</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#07130d);--ink:light-dark(#0b0b10,#e9f5ee);--soft:light-dark(#eafaf2,#10271b);--line:light-dark(#c9dfd3,#28483a);--mute:light-dark(#4d5f56,#9dbbaa);--go:#00a862;--link:light-dark(#00713f,#5fdca2)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+body{margin:0;height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.6 Inter,system-ui,sans-serif;overflow:hidden}
+button,textarea{font:inherit;color:inherit}button{cursor:pointer;min-height:44px}:focus-visible{outline:3px solid var(--link);outline-offset:2px}
+.in{width:100%;max-width:800px;margin:0 auto;padding-inline:16px}
+.quiet{background:none;border:1.5px solid var(--line);border-radius:12px;padding:0 14px;font-weight:600}.quiet:hover{border-color:var(--go)}
+header{background:var(--go);color:#07130d;flex:none}header .in{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding-block:8px}
+h1{flex:1 1 170px;margin:0;font:700 20px/1.15 "Space Grotesk",Inter,sans-serif}header .quiet{border-color:#07130d66;padding:0 11px}header :focus-visible{outline-color:#07130d}
+#off{background:#ffe9a8;color:#3b2c00;padding:8px 0;font-size:14px;flex:none}
+main{flex:1;overflow-y:auto;overscroll-behavior:contain}
+#hello{padding-block:clamp(24px,7vh,70px) 24px}h2{font:700 24px/1.2 "Space Grotesk",Inter,sans-serif;margin:0 0 10px}#hello h2{font-size:clamp(32px,8vw,48px);line-height:1.05}
+#hello p{margin:0 0 22px;font-size:17px;color:var(--mute);max-width:36em}
+#ex{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:8px}#ex button{background:var(--soft);border:0;border-radius:14px;padding:13px 16px;text-align:left}#ex button:hover{outline:2px solid var(--go)}#ex b{display:block;font-size:14px;color:var(--link)}
+#log{display:grid;grid-template-columns:minmax(0,1fr);gap:18px;padding-block:20px}
+.me{justify-self:end;max-width:86%;background:var(--go);color:#07130d;padding:10px 16px;border-radius:18px 18px 4px 18px;white-space:pre-wrap;overflow-wrap:anywhere}
+.md{overflow-wrap:anywhere}.md>:first-child{margin-top:0}.md>:last-child{margin-bottom:0}.md p,.md ul,.md ol{margin:0 0 12px}.md ul,.md ol{padding-left:24px}.md a{color:var(--link)}
+.md pre{background:var(--soft);border-radius:12px;padding:14px;overflow-x:auto;font-size:14px}.md table{display:block;overflow-x:auto;border-collapse:collapse}.md th,.md td{border:1px solid var(--line);padding:7px 10px}
+details{margin-top:10px;font-size:14px;color:var(--mute)}summary{cursor:pointer;min-height:32px;font-weight:600}details ol,details ul{margin:4px 0;padding-left:22px}details a{color:var(--link)}
+.acts{display:flex;gap:6px;margin-top:8px}.acts button{font-size:14px;color:var(--mute)}.note{font-size:14px;color:var(--mute);margin:8px 0}
+.wait::before{content:"";display:inline-block;width:12px;height:12px;border-radius:99px;background:var(--go);margin-right:9px;animation:p 1s infinite}@keyframes p{50%{transform:scale(.5);opacity:.5}}
+.page{padding-block:20px}.row{display:flex;align-items:center;gap:8px;border-top:1px solid var(--line);padding:6px 0;min-height:56px}.row>:first-child{flex:1;overflow-wrap:anywhere;text-align:left}.row button{background:none;border:0;color:var(--mute)}.row .o{color:var(--ink);font-weight:600}
+form{flex:none;border-top:1px solid var(--line);padding-block:10px calc(8px + env(safe-area-inset-bottom))}.bar{display:flex;gap:8px;align-items:flex-end}
+textarea{flex:1;resize:none;font-size:16px;line-height:1.4;border:1.5px solid var(--line);border-radius:14px;background:var(--bg);padding:11px 14px;min-height:48px;max-height:150px}
+.go{min-height:48px;border:0;border-radius:14px;background:var(--ink);color:var(--bg);font-weight:700;padding:0 20px}.under{font-size:13px;color:var(--mute);margin-top:6px}
+@media (prefers-reduced-motion:reduce){*,*::before{animation:none!important}}
+</style></head><body>
+<header><div class="in"><h1>AI Chat Assistant</h1><button class="quiet" data-p="docs">Documents</button><button class="quiet" data-p="past">Chats</button><button class="quiet" id="new">New chat</button></div></header>
+<div id="off" role="status" hidden><div class="in"></div></div>
+<main id="main"><div class="in">
+<section id="chat"><div id="hello"><h2>What do you want to ask?</h2><p>Ask about any topic, or add your own documents. The assistant chooses by itself when to search, calculate or save a task.</p><div id="ex"></div></div><div id="log" aria-live="polite"></div></section>
+<section id="docs" class="page" hidden><h2>Your documents</h2><p class="note">Add PDF, TXT or MD files up to 10 MB. Only you can ask about them.</p><button class="go" id="add">Add a document</button><input type="file" id="file" accept=".pdf,.txt,.md" hidden><p class="note" id="upmsg" role="status"></p><div id="mine"></div><h2 style="margin-top:24px">Built-in documents</h2><ul id="shared"></ul><h2>Your tasks</h2><div id="tasks"></div></section>
+<section id="past" class="page" hidden><h2>Your chats</h2><div id="list"></div><p class="note">Chats are saved in this browser only.</p></section>
+</div></main>
+<form id="f"><div class="in"><div class="bar"><textarea id="q" rows="1" maxlength="4000" aria-label="Your message" placeholder="Type a message"></textarea><button class="go" id="send">Send</button></div><div class="under">AI can make mistakes. Check important facts.</div></div></form>
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/marked@12.0.2/marked.min.js"></script><script src="https://cdn.jsdelivr.net/npm/dompurify@3.5.0/dist/purify.min.js"></script>
+<script>{
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
+const btn=(c,x,f)=>{const b=el("button",c,x);b.type="button";b.onclick=f;return b};
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,v)}catch{}};
+const hex=n=>[...crypto.getRandomValues(new Uint8Array(n))].map(b=>b.toString(16).padStart(2,"0")).join("");
+let uid=get("ai-user");if(!uid){uid=hex(16);put("ai-user",uid)}
+let S={chats:[],cur:null};try{const o=JSON.parse(get("ai-chat-v2"));if(o&&Array.isArray(o.chats))S=o}catch{}
+const save=()=>{S.chats=S.chats.slice(-30);put("ai-chat-v2",JSON.stringify(S))},chat=()=>S.chats.find(c=>c.id===S.cur);
+let busy=false,ctl=null;
+async function api(path,opt={}){let r;try{r=await fetch((window.API_URL||"")+path,{...opt,headers:{"X-User":uid,...opt.headers}})}catch(e){if(e.name==="AbortError")throw e;throw Error("The server cannot be reached. Check that the backend is running.")}
+  const d=await r.json().catch(()=>null);if(!r.ok)throw Error(typeof d?.detail==="string"?d.detail:"Something went wrong. Try again.");return d}
+const EX=[["Documents","What is RAG and why is it useful?"],["Wikipedia","Tell me about Mount Everest"],["Calculator","What is 15% of 2400?"],["Tasks","Remind me to submit my assignment on Friday"],["Code","Write a Python program that checks a prime number"],["Roman Urdu","LoRA kya hai?"]];
+for(const[a,b]of EX){const x=btn("","",()=>go(b));x.append(el("b",0,a),b);$("ex").append(x)}
+function md(box,t){if(!window.marked||!window.DOMPurify){box.style.whiteSpace="pre-wrap";box.textContent=t;return}box.className="md";box.innerHTML=DOMPurify.sanitize(marked.parse(t,{breaks:true}),{FORBID_TAGS:["style","form","input","button","textarea","select","img","video","audio","iframe","svg","math"],FORBID_ATTR:["style","class","id","name"]});box.querySelectorAll("a").forEach(a=>{a.target="_blank";a.rel="noopener noreferrer"})}
+function bot(m,last){const d=el("div"),b=el("div");d.append(b);md(b,m.text);
+  if(m.sources?.length){const x=el("details"),u=el("ul");x.append(el("summary",0,"Sources"),u);for(const s of m.sources){const l=el("li");if(/^https:\/\//.test(s.url||"")){const a=el("a",0,s.title);a.href=s.url;a.target="_blank";a.rel="noopener noreferrer";l.append(a)}else{l.append(el("b",0,s.title));l.append(el("div",0,s.text))}u.append(l)}d.append(x)}
+  if(m.steps?.length){const x=el("details"),o=el("ol");x.append(el("summary",0,"What the agent did"),o);m.steps.forEach(s=>o.append(el("li",0,s)));d.append(x)}
+  const r=el("div","acts"),c=btn("quiet","Copy",async()=>{try{await navigator.clipboard.writeText(m.text);c.textContent="Copied"}catch{c.textContent="Select text to copy"}setTimeout(()=>c.textContent="Copy",1500)});r.append(c);if(last)r.append(btn("quiet","Try again",retry));d.append(r);return d}
+const M=$("main"),down=()=>{M.scrollTop=M.scrollHeight};
+function draw(){const c=chat(),L=$("log");L.replaceChildren();$("hello").hidden=!!c?.msgs.length;c?.msgs.forEach((m,i)=>L.append(m.role==="user"?el("div","me",m.text):bot(m,i===c.msgs.length-1&&!busy)))}
+function view(p){for(const s of["chat","docs","past"])$(s).hidden=s!==p;M.scrollTop=0;if(p==="docs")docs();if(p==="past")past()}
+document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{if(!busy)view($(b.dataset.p).hidden?b.dataset.p:"chat")});
+$("new").onclick=()=>{if(busy)return;S.cur=null;save();draw();view("chat");$("q").focus()};
+function confirmBtn(f){const x=btn("","Delete",()=>{if(x.dataset.y)return f();x.dataset.y=1;x.textContent="Delete?";setTimeout(()=>{delete x.dataset.y;x.textContent="Delete"},3000)});return x}
+function past(){const L=$("list");L.replaceChildren();if(!S.chats.length)L.append(el("p","note","No chats yet."));for(const c of[...S.chats].reverse()){const r=el("div","row");r.append(btn("o",c.title,()=>{S.cur=c.id;save();draw();view("chat");down()}),confirmBtn(()=>{S.chats=S.chats.filter(k=>k!==c);if(S.cur===c.id)S.cur=null;save();draw();past()}));L.append(r)}}
+async function docs(){try{const[d,t]=await Promise.all([api("/api/documents"),api("/api/tasks")]);const fill=(box,items,empty)=>{box.replaceChildren();if(!items.length)box.append(el("p","note",empty));items.forEach(([text,del])=>{const r=el("div","row");r.append(el("span",0,text),confirmBtn(async()=>{try{await api(del,{method:"DELETE"});docs()}catch(e){$("upmsg").textContent=e.message}}));box.append(r)})};
+  fill($("mine"),d.mine.map(n=>[n,"/api/documents/"+encodeURIComponent(n)]),"No documents yet.");fill($("tasks"),t.map(x=>[x.text,"/api/tasks/"+x.id]),"No tasks yet. Write “remind me to…” in the chat.");$("shared").replaceChildren(...d.shared.map(n=>el("li",0,n)))}catch(e){$("upmsg").textContent=e.message}}
+$("add").onclick=()=>$("file").click();
+$("file").onchange=async()=>{const f=$("file").files[0];if(!f)return;$("add").disabled=true;$("upmsg").textContent=`Reading ${f.name}…`;try{const b=new FormData();b.append("file",f);const r=await api("/api/documents",{method:"POST",body:b});$("upmsg").textContent=`${r.name} is ready. You can ask about it now.`;docs();setTimeout(updates,8000)}catch(e){$("upmsg").textContent=e.message}$("add").disabled=false;$("file").value=""};
+async function reply(){const c=chat();busy=true;ctl=new AbortController();$("send").textContent="Stop";draw();$("log").append(el("div","wait","Thinking…"));down();
+  const all=c.msgs.filter(m=>!m.error),q=all.at(-1).text,history=all.slice(0,-1).slice(-8).map(m=>({role:m.role,content:m.text.slice(0,1500)}));let m;
+  try{m={role:"assistant",...await api("/api/chat",{method:"POST",signal:ctl.signal,headers:{"Content-Type":"application/json"},body:JSON.stringify({message:q,history})})}}catch(e){m={role:"assistant",error:true,text:e.name==="AbortError"?"Stopped.":e.message}}
+  c.msgs.push(m);save();busy=false;$("send").textContent="Send";draw();down()}
+function open(t){const c={id:hex(6),title:t.replace(/\s+/g," ").slice(0,60),msgs:[]};S.chats.push(c);S.cur=c.id;return c}
+function go(t){t=t.trim();if(!t||busy)return;view("chat");(chat()||open(t)).msgs.push({role:"user",text:t});save();$("q").value="";size();reply()}
+function retry(){const c=chat();if(busy||!c)return;while(c.msgs.at(-1)?.role==="assistant")c.msgs.pop();if(c.msgs.length)reply()}
+const size=()=>{const t=$("q");t.style.height="auto";t.style.height=Math.min(t.scrollHeight+3,150)+"px"},touch=matchMedia("(pointer:coarse)").matches;
+$("q").oninput=size;$("q").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!touch){e.preventDefault();if(!busy)go($("q").value)}};
+$("f").onsubmit=e=>{e.preventDefault();busy?ctl.abort():go($("q").value)};
+// Automation: show answers that the agent found later by itself.
+async function updates(){if(busy)return;try{for(const u of await api("/api/updates")){const c=S.chats.find(c=>c.msgs.some(m=>m.role==="user"&&m.text===u.question))||open(u.question);c.msgs.push({role:"assistant",text:`**I found an answer to your earlier question:** ${u.question}\n\n${u.answer}`,sources:[{title:u.source,text:""}],steps:["A new document was added","Checked old unanswered questions","Found the answer"]});S.cur=c.id}save();draw()}catch{}}
+async function health(){let t="";try{const h=await api("/api/health");if(!h.ready)t="The AI model is not ready. Start Ollama and install the two models (README, step 2)."}catch(e){t=e.message}$("off").hidden=!t;$("off").firstElementChild.textContent=t}
+draw();if(chat())down();health();updates();setInterval(health,30000);setInterval(updates,60000);
+}</script></body></html>

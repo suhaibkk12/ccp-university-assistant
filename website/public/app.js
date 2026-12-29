@@ -1,0 +1,48 @@
+(()=>{"use strict";
+const $=i=>document.getElementById(i),el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e},btn=(c,x,f)=>{const b=el("button",c,x);b.type="button";b.onclick=f;return b};
+const get=k=>{try{return localStorage.getItem(k)}catch{return null}},put=(k,v)=>{try{localStorage.setItem(k,v);return true}catch{return false}};
+let uid=get("ai-user");if(!/^[a-f0-9]{32}$/.test(uid||"")){uid=[...crypto.getRandomValues(new Uint8Array(16))].map(b=>b.toString(16).padStart(2,"0")).join("");put("ai-user",uid)}
+const KEY="ai-chat-v1",MAX=30000;let S={chats:[],cur:null};try{const o=JSON.parse(get(KEY));if(o&&Array.isArray(o.chats))S=o}catch{}
+const save=()=>{S.chats=S.chats.slice(-30);while(!put(KEY,JSON.stringify(S))&&S.chats.length>1)S.chats.shift()},chat=()=>S.chats.find(c=>c.id===S.cur);
+let busy=false,ctl=null;
+const ERR={too_long:"This message is too long. Shorten it, then try again.",busy:"Too many messages right now. Wait a minute, then try again.",not_ready:"The AI is not switched on for this site yet. Please try again later.",file_type:"Only PDF, TXT and MD files work.",file_size:"This file is larger than 4 MB.",file_long:"This file has too much text. Split it into smaller files.",file_limit:"You have 10 files already. Delete one first.",file_read:"This file could not be read.",file_empty:"No text found. Scanned PDFs do not work."};
+const why=e=>ERR[e&&e.code]||"The answer did not arrive. Check your connection and try again.";
+async function call(path,opt={}){const r=await fetch(path,{...opt,headers:{"x-user":uid,...opt.headers}});if(!r.ok){let c="";try{c=(await r.json()).error}catch{}throw{code:r.status===429?"busy":c||"ai_error"}}return r}
+const EX=[["Ask the documents","What is RAG and why is it useful?"],["Look up facts","Tell me about Mount Everest"],["Calculate","What is 15% of 2400, plus 350?"],["Save a task","Remind me to submit my assignment"],["Code","Write a Python program that checks whether a number is prime"],["Roman Urdu","Mujhe time manage karne ke 5 asaan tareeqe batao"]];
+for(const[a,b]of EX){const x=btn("","",()=>go(b));x.append(el("b",0,a),document.createTextNode(b));$("ex").append(x)}
+function md(box,t){if(window.marked&&window.DOMPurify){box.className="md";box.innerHTML=DOMPurify.sanitize(marked.parse(t,{gfm:true,breaks:true}),{FORBID_TAGS:["style","form","input","button","textarea","select","img","video","audio","iframe","svg","math"],FORBID_ATTR:["style","class","id","name"]});box.querySelectorAll("a").forEach(a=>{if(!/^https?:/i.test(a.getAttribute("href")||""))a.replaceWith(...a.childNodes);else{a.target="_blank";a.rel="noopener noreferrer"}})}else{box.className="plain";box.textContent=t}}
+const copy=async(b,t)=>{const o=b.textContent;try{await navigator.clipboard.writeText(t);b.textContent="Copied"}catch{b.textContent="Select text to copy"}setTimeout(()=>b.textContent=o,1800)};
+function more(d,name,items){const x=el("details"),u=el("ul");x.append(el("summary",0,name),u);u.append(...items);d.append(x)}
+function bot(m,last){const d=el("div"),b=el("div");d.append(b);if(m.text)md(b,m.text);
+  b.querySelectorAll("pre").forEach(p=>{const t=p.textContent,c=btn("quiet code","Copy code",()=>copy(c,t));p.after(c)});
+  if(m.sources?.length)more(d,"Sources searched ("+m.sources.length+")",m.sources.map(s=>{const l=el("li");if(/^https:\/\//.test(s.url||"")){const a=el("a",0,s.title);a.href=s.url;a.target="_blank";a.rel="noopener noreferrer";l.append(a)}else l.append(el("b",0,s.title),el("div",0,s.text));return l}));
+  if(m.steps?.length)more(d,"What the agent did",m.steps.map(s=>el("li",0,s)));
+  if(m.note)d.append(el("p","note",m.note));const r=el("div","acts");if(m.text){const c=btn("quiet","Copy",()=>copy(c,m.text));r.append(c)}if(last)r.append(btn("quiet","Try again",retry));d.append(r);return d}
+function draw(){const c=chat(),L=$("log");L.replaceChildren();$("hello").hidden=!!c?.msgs.length;c?.msgs.forEach((m,i)=>L.append(m.role==="user"?el("div","me",m.text):bot(m,i===c.msgs.length-1&&!busy)))}
+const M=$("main"),near=()=>M.scrollHeight-M.scrollTop-M.clientHeight<90,down=()=>{M.scrollTop=M.scrollHeight};
+function view(p){for(const s of["chat","files","past"])$(s).hidden=s!==p;document.querySelectorAll("[data-p]").forEach(b=>b.setAttribute("aria-expanded",b.dataset.p===p));if(p==="files")files();if(p==="past")past();if(p!=="chat")M.scrollTop=0}
+document.querySelectorAll("[data-p]").forEach(b=>b.onclick=()=>{if(!busy)view($(b.dataset.p).hidden?b.dataset.p:"chat")});
+$("new").onclick=()=>{if(busy)return;S.cur=null;save();draw();view("chat");M.scrollTop=0;$("q").focus()};
+function del(f){const x=btn("x","Delete",()=>{if(x.dataset.y)return f();x.dataset.y=1;x.textContent="Delete?";setTimeout(()=>{delete x.dataset.y;x.textContent="Delete"},3000)});return x}
+function past(){const L=$("list");L.replaceChildren();if(!S.chats.length)L.append(el("p","note","No chats yet. Send a message to start one."));for(const c of[...S.chats].reverse()){const r=el("div","row");r.append(btn("o",c.title,()=>{S.cur=c.id;save();draw();view("chat");down()}),del(()=>{S.chats=S.chats.filter(k=>k!==c);if(S.cur===c.id)S.cur=null;save();draw();past()}));L.append(r)}}
+async function files(){for(const[box,path,name,empty]of[["mine","/api/documents","name","No files yet."],["tasks","/api/tasks","text","No tasks yet. Write “remind me to…” in the chat."]])try{const rows=await(await call(path)).json();$(box).replaceChildren(...(rows.length?rows.map(t=>{const r=el("div","row");r.append(el("span","o",t[name]),del(async()=>{try{await call(path+"?id="+t.id,{method:"DELETE"});files()}catch(e){$("say").textContent=why(e)}}));return r}):[el("p","note",empty)]))}catch{$(box).replaceChildren(el("p","note","This list could not be loaded. Open Files again to retry."))}}
+$("add").onclick=()=>$("file").click();
+$("file").onchange=async()=>{const f=$("file").files[0];$("file").value="";if(!f)return;if(f.size>4*1024*1024){$("say").textContent=ERR.file_size;return}$("add").disabled=true;$("say").textContent=`Reading ${f.name}…`;try{const r=await(await call("/api/documents?name="+encodeURIComponent(f.name),{method:"POST",body:f,headers:{"content-type":"application/octet-stream"}})).json();$("say").textContent=`${r.name} is ready. Ask about it in the chat.`;files();for(const s of[6,20,45])setTimeout(updates,s*1000)}catch(e){$("say").textContent=ERR[e&&e.code]||"The file was not added. Try again."}$("add").disabled=false};
+function turns(c){const out=[];let n=0;for(const m of c.msgs.slice().reverse()){if(!m.text)continue;n+=m.text.length;if(n>MAX&&out.length)break;out.unshift({role:m.role,content:m.text})}while(out.length>1&&out[0].role!=="user")out.shift();return out}
+async function ask(m,messages,signal,show){const r=await call("/api/chat",{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({messages}),signal}),rd=r.body.getReader(),dc=new TextDecoder();let buf="",end=null;
+  for(;;){const{done,value}=await rd.read();if(done)break;buf+=dc.decode(value,{stream:true});const l=buf.split("\n");buf=l.pop();for(const x of l){if(!x)continue;const o=JSON.parse(x);if(o.text)m.text+=o.text;if(o.step)m.steps.push(o.step);if(o.source&&!m.sources.some(s=>s.title===o.source.title))m.sources.push(o.source);if(o.done)end=o.done;if(o.error)throw{code:o.error}}show()}
+  if(!end||!m.text.trim())throw{code:"ai_error"};if(end==="max_tokens")m.note="The answer was cut short. Write “continue” to get the rest."}
+async function reply(){const c=chat();busy=true;ctl=new AbortController();$("send").textContent="Stop";draw();const b=el("div","wait","Thinking..."),m={role:"assistant",text:"",steps:[],sources:[]};$("log").append(b);down();
+  try{await ask(m,turns(c),ctl.signal,()=>{const n=near();if(m.text.trim())md(b,m.text);else if(m.steps.length)b.textContent=m.steps.at(-1)+"...";if(n)down()})}
+  catch(e){m.note=ctl.signal.aborted?"Stopped.":why(e);if(!(e&&e.code))console.error(e)}
+  c.msgs.push(m);save();busy=false;$("send").textContent="Send";const n=near(),t=M.scrollTop;draw();if(n)down();else M.scrollTop=t}
+const open=t=>{const c={id:Date.now().toString(36)+Math.random().toString(36).slice(2,6),title:t.replace(/\s+/g," ").slice(0,60),msgs:[]};S.chats.push(c);return c};
+function go(t){t=t.trim();if(!t||busy)return;view("chat");let c=chat();if(!c){c=open(t);S.cur=c.id}c.msgs.push({role:"user",text:t});save();$("q").value="";size();reply()}
+function retry(){const c=chat();if(busy||!c)return;while(c.msgs.at(-1)?.role==="assistant")c.msgs.pop();if(c.msgs.length)reply()}
+let checking=false;
+async function updates(){if(busy||checking)return;checking=true;try{for(const u of await(await call("/api/updates")).json()){await call("/api/updates?id="+u.id,{method:"DELETE"});const c=open("Answer found: "+u.question);c.msgs.push({role:"user",text:u.question},{role:"assistant",text:"I found this in your new file:\n\n"+u.answer,sources:[{title:u.source,text:""}],steps:["A new file was added","Checked the saved questions","Found an answer without being asked"]});save();$("news").replaceChildren(btn("quiet","New answer: "+u.question.slice(0,60),()=>{if(busy)return;S.cur=c.id;save();draw();view("chat");down();$("news").replaceChildren()}))}}catch{}checking=false}
+const size=()=>{const t=$("q");t.style.height="auto";t.style.height=Math.min(t.scrollHeight+3,150)+"px"},touch=matchMedia("(pointer:coarse)").matches;
+$("q").oninput=size;$("q").onkeydown=e=>{if(e.key==="Enter"&&!e.shiftKey&&!e.isComposing&&!touch){e.preventDefault();if(!busy)go($("q").value)}};
+$("f").onsubmit=e=>{e.preventDefault();busy?ctl.abort():go($("q").value)};
+draw();if(chat())down();updates();
+})();

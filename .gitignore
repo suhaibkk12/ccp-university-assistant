@@ -1,3 +1,8 @@
 __pycache__/
-outputs/
-.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+storage/
+*.gguf
+node_modules/
+.netlify/
+.env
