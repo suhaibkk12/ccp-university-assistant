@@ -1,128 +1,100 @@
-# AI Chat Assistant (CCP project)
+# AI Chat Assistant
 
-A general AI chatbot with RAG over documents and an AI agent that chooses its tools by itself.
+[![Tests](https://github.com/suhaibkk12/ccp-university-assistant/actions/workflows/tests.yml/badge.svg)](https://github.com/suhaibkk12/ccp-university-assistant/actions/workflows/tests.yml)
+[![Live demo](https://img.shields.io/badge/demo-live-00a862)](https://ask-anything-ai-chat.netlify.app)
+[![Open in Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/suhaibkk12/ccp-university-assistant/blob/main/training/finetune.ipynb)
 
-**Live website:** https://ask-anything-ai-chat.netlify.app
+A general-purpose AI chatbot that searches documents, uses tools and shows its sources. It works in any language, including English, Urdu and Roman Urdu.
 
-The project has two versions:
+**[Try the live demo](https://ask-anything-ai-chat.netlify.app)**
 
-| | Website version (`website/`) | Own-model version (`backend/`, `training/`) |
+![Home screen of AI Chat Assistant](docs/images/home.jpg)
+
+## Features
+
+- **Retrieval-augmented generation (RAG):** answers from a built-in dataset and from PDF, TXT or MD files that users add.
+- **AI agent:** chooses between document search, Wikipedia, a calculator and a task list, and can use several in one message.
+- **Automatic follow-up:** saves questions it cannot answer from your files, then answers them when the right file is added.
+- **Transparent answers:** shows the sources and each step the agent took.
+- **Fine-tuning pipeline:** a LoRA notebook for Qwen2.5-1.5B, with before and after evaluation.
+
+![The agent uses Wikipedia, the calculator and the task list in one answer](docs/images/agent.jpg)
+
+## Architecture
+
+```mermaid
+flowchart LR
+    U[User] --> C[Chat page]
+    C --> A{AI agent}
+    A --> D[Document search]
+    A --> W[Wikipedia]
+    A --> K[Calculator]
+    A --> T[Task list]
+    D --> V[(Vector index)]
+    F[Built-in dataset and user files] --> V
+    D --> A
+    W --> A
+    K --> A
+    T --> A
+    A --> R[Answer with sources]
+```
+
+The project has two deployments of the same design:
+
+| | Website | Self-hosted |
 |---|---|---|
-| Runs on | Netlify, public link | Your own computer |
-| AI model | Claude Haiku 5.5, a ready-made model | Qwen2.5-1.5B, with a LoRA fine-tuning notebook |
-| RAG | OpenAI embeddings, cosine similarity search | ChromaDB, hybrid search |
-| Agent tools | documents, Wikipedia, calculator, tasks | documents, Wikipedia, calculator, tasks |
+| Code | [`website/`](website) | [`backend/`](backend), [`frontend/`](frontend) |
+| Language model | Claude Haiku 5.5 | Qwen2.5-1.5B, ready for LoRA fine-tuning |
+| Embeddings | text-embedding-3-small | paraphrase-multilingual |
+| Search | Cosine similarity | ChromaDB vectors and keyword matching |
+| Storage | Netlify Blobs | ChromaDB and SQLite |
+| Runs on | Netlify Functions | FastAPI and Ollama |
 
-The website does not use the Qwen model, because Netlify cannot run it.
-
-## CCP requirements
-
-| Requirement | Where it is |
-|---|---|
-| 1. Pretrained LLM | Qwen2.5-1.5B-Instruct (own-model version) |
-| 2. RAG with a custom dataset | `dataset/`, `backend/app/rag.py`, `website/lib/core.mjs` |
-| 3. Fine-tuning | `training/finetune.ipynb` ([open in Colab](https://colab.research.google.com/github/suhaibkk12/ccp-university-assistant/blob/main/training/finetune.ipynb)) |
-| 4. Deployment | `website/` on Netlify; own model with Ollama and FastAPI |
-| 5. Agentic AI | `backend/app/agent.py`, `website/netlify/functions/chat.mjs` |
-
-## How the agent works
-
-1. It chooses a tool for the message, or answers directly.
-2. The tool runs and the agent reads the result.
-3. If one source has no answer, it tries another.
-4. If a question has no answer in your files, it saves the question and answers it after you add the right document.
-
-## Website version
-
-The code is in `website/`. To deploy it from GitHub, set the Netlify base directory to `website`. Netlify AI Gateway supplies the AI keys, so there is no key in this repository.
-
-# Own-model version: step by step
-
-## Step 1: Install (one time)
-
-You need a laptop with 8 GB RAM and about 5 GB free space.
-
-1. Install Python 3.12 from python.org. On Windows, tick "Add Python to PATH".
-2. Install Ollama from ollama.com.
-3. Download or clone this repository, open a terminal in the project folder and run:
+## Project structure
 
 ```
-python -m venv .venv
-.venv\Scripts\activate
+backend/     FastAPI server, RAG, agent and tests
+frontend/    Chat page of the self-hosted version
+website/     Netlify version: page, functions and tests
+dataset/     Source data, RAG documents, training and validation sets
+training/    LoRA fine-tuning notebook
+ollama/      Model files for Ollama
+scripts/     Evaluation script
+docs/        Setup guide and images
+```
+
+## Getting started
+
+**Self-hosted version:** you need Python 3.12 and [Ollama](https://ollama.com). In short:
+
+```bash
 pip install -r backend/requirements.txt
-```
-
-On Mac or Linux the second line is `source .venv/bin/activate`.
-
-## Step 2: Run it with the original model first
-
-This proves that everything works before you spend time on training.
-
-```
 ollama pull paraphrase-multilingual
 ollama pull qwen2.5:1.5b
-ollama create base-assistant -f ollama/Modelfile.base
 ollama create my-assistant -f ollama/Modelfile.base
 python backend/run.py
 ```
 
-Open http://localhost:8000. Tap an example question, then open "What the agent did".
+Then open http://localhost:8000. The [setup guide](docs/SETUP.md) covers fine-tuning, evaluation, a public link and troubleshooting.
 
-## Step 3: Fine-tune the model
-
-1. Open the notebook with the Colab link above.
-2. Choose Runtime > Change runtime type > T4 GPU.
-3. Run the cells in order. Upload `dataset/train.jsonl` and `dataset/val.jsonl` when it asks.
-4. Download `loss.png`, `results.json` and `my-assistant.gguf`.
-5. Put `my-assistant.gguf` in the `ollama` folder, then replace the model:
-
-```
-ollama create my-assistant -f ollama/Modelfile
-```
-
-## Step 4: Evaluate the model
-
-```
-python scripts/evaluate.py base-assistant my-assistant
-```
-
-It prints how often RAG finds the right passage, and compares the original model with your fine-tuned model.
-
-## Step 5: Deploy with a public link
-
-1. Install `cloudflared` from Cloudflare's website.
-2. Keep `python backend/run.py` running and open a second terminal:
-
-```
-cloudflared tunnel --url http://localhost:8000
-```
-
-3. It prints a link ending in `trycloudflare.com`. That link opens the full project on any phone.
-
-The link works while your laptop and both terminals are on, and it changes each time you start it. The tunnel stops requests that take longer than about 100 seconds. For a permanent link, run the same project on a rented server.
-
-## Change the dataset
-
-- Quick: put PDF, TXT or MD files in `dataset/knowledge`. They are used for RAG without new training.
-- For training as well: edit `dataset/source.py`, run `python dataset/make_dataset.py`, then repeat step 3. This rewrites the original files in `dataset/knowledge`.
+**Website version:** create a Netlify project from this repository and set the base directory to `website`. Netlify AI Gateway supplies the AI credentials, so no API key is stored in the code.
 
 ## Tests
 
-```
-pip install pytest
-cd backend
-python -m pytest -q
+```bash
+cd backend && pip install pytest && python -m pytest -q
+cd website && npm ci && npm test
 ```
 
-## If something goes wrong
+The backend tests use a stand-in for the language model, so they run without Ollama.
 
-| Problem | Fix |
-|---|---|
-| "The AI model is not running" | Open Ollama |
-| "Model ... is not installed" | Repeat step 2 |
-| First answer is slow | Normal, the model is loading |
-| Good passages are not found | Set `MIN_SCORE` lower, for example 0.25, in `backend/app/config.py` |
-| Wrong passages are used | Set `MIN_SCORE` higher |
+## Security
+
+- API keys never reach the browser.
+- Each browser gets a random secret ID, so users only see their own files and tasks.
+- The calculator reads arithmetic only and never runs code.
+- Requests are rate limited, and uploads are limited by type and size.
+- Text in documents is treated as data, not as instructions.
 
 ## Limitations
 

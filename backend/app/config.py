@@ -5,7 +5,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[2]
 DATA = Path(os.getenv("DATA_DIR", ROOT / "storage"))        # created at run time
 KNOWLEDGE = Path(os.getenv("KNOWLEDGE_DIR", ROOT / "dataset" / "knowledge"))
-WEB = ROOT / "web"
+WEB = ROOT / "frontend"
 
 OLLAMA_URL = os.getenv("OLLAMA_URL", "http://127.0.0.1:11434")
 CHAT_MODEL = os.getenv("CHAT_MODEL", "my-assistant")         # your fine-tuned model
