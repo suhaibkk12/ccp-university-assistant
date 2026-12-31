@@ -44,11 +44,25 @@ The project has two deployments of the same design:
 | | Website | Self-hosted |
 |---|---|---|
 | Code | [`website/`](website) | [`backend/`](backend), [`frontend/`](frontend) |
-| Language model | Claude Haiku 5.5 | Qwen2.5-1.5B, ready for LoRA fine-tuning |
+| Language model | Claude Haiku 5.5 | Qwen2.5-1.5B with LoRA fine-tuning |
 | Embeddings | text-embedding-3-small | paraphrase-multilingual |
 | Search | Cosine similarity | ChromaDB vectors and keyword matching |
 | Storage | Netlify Blobs | ChromaDB and SQLite |
 | Runs on | Netlify Functions | FastAPI and Ollama |
+
+## Fine-tuning results
+
+Qwen2.5-1.5B-Instruct was fine-tuned with LoRA on 263 examples for 3 epochs on a Google Colab GPU. The scores are from the validation set.
+
+| Measure | Before | After |
+|---|---|---|
+| Chooses the right agent action | 26 / 32 | **30 / 32** |
+| Admits that an answer is missing | 5 / 5 | 5 / 5 |
+| Validation loss | 0.820 | **0.563** |
+
+![Training and validation loss during fine-tuning](docs/images/fine-tuning.png)
+
+Validation loss was lowest after the second epoch and rose slightly in the third, an early sign of overfitting. The validation set is small, so the scores are indicative. The live website uses a hosted model, not this one.
 
 ## Project structure
 
