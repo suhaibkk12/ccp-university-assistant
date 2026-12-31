@@ -33,10 +33,9 @@ Open http://localhost:8000. Tap an example question, then open "What the agent d
 ## Step 3: Fine-tune the model
 
 1. Open the notebook in [Colab](https://colab.research.google.com/github/suhaibkk12/ccp-university-assistant/blob/main/training/finetune.ipynb).
-2. Choose Runtime > Change runtime type > T4 GPU.
-3. Run the cells in order. Upload `dataset/train.jsonl` and `dataset/val.jsonl` when it asks.
-4. Download `loss.png`, `results.json` and `my-assistant.gguf`.
-5. Put `my-assistant.gguf` in the `ollama` folder, then replace the model:
+2. Choose Runtime > Run all. The dataset loads from GitHub.
+3. The Summary cell shows the scores before and after training, and the loss graph.
+4. To use the model on your computer, set `EXPORT = True` in the last cell and run it. Put `my-assistant.gguf` in the `ollama` folder, then replace the model:
 
 ```
 ollama create my-assistant -f ollama/Modelfile
